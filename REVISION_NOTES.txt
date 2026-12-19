@@ -1,0 +1,89 @@
+GTC REVISION 1.5
+
+Dipertahankan dari v1.4:
+- Dua modul saja: Image to PDF dan LPH AR; tanpa Dashboard tambahan.
+- app.py berada di root dan modul tetap terpisah di folder modules.
+- Semua fitur Image to PDF: multi-upload, susun urutan, rotasi, hapus foto, ukuran kertas,
+  orientasi, margin, fit mode, kualitas, preview, buka, dan unduh PDF.
+- Pemetaan 11 metode pembayaran dan rumus LPH AR tidak diubah.
+- Semua nominal laporan tetap dapat diedit, termasuk baris hasil perhitungan.
+- Aturan hitung: perubahan pada nilai sumber menghitung ulang baris turunan; baris turunan
+  dapat diedit manual setelahnya, sampai nilai sumber diubah lagi.
+- Tiga rekening dan nama rekening tetap dipertahankan persis, termasuk nol di depan.
+- Foto dan PDF tetap diproses sementara; tidak ditulis permanen ke repository atau database.
+
+Perubahan v1.5:
+1. UI / navigasi
+- Sidebar sekarang menggunakan maroon penuh seperti referensi GPR.
+- Dua tombol navigasi besar ditampilkan: IMAGE TO PDF dan LPH AR.
+- Tombol navigasi menggunakan teal; konten utama putih dan tabel memakai border abu-abu halus.
+- Footer Developed By Fatimah dipindahkan ke sidebar.
+
+2. LPH AR
+- Form baris-per-baris diganti menjadi satu tabel editable dua kolom: URAIAN dan NILAI.
+- Tabel menggunakan Streamlit Data Editor agar pengguna dapat memilih, menyalin, menempel,
+  dan mengedit nilai dalam satu grid.
+- Nama outlet, tanggal, nominal pembayaran, nominal manual, nilai turunan, dan rekening berada
+  pada satu tabel berurutan.
+- Semua nilai pada kolom NILAI dapat diedit; kolom URAIAN dikunci agar label tidak berubah.
+- Tanggal yang tidak terbaca dibiarkan kosong. Aplikasi tidak lagi mengganti tanggal yang hilang
+  dengan tanggal hari ini.
+- Format tanggal tabel: DD-MM-YYYY. Tanggal invalid diberi peringatan dan tidak diekspor sebagai tanggal.
+
+3. OCR
+- Menambahkan deteksi tepi kertas dan koreksi perspektif otomatis (OpenCV).
+- Menambahkan koreksi bayangan/iluminasi menggunakan morphological background flattening.
+- Menambahkan varian CLAHE dan adaptive threshold.
+- OCR dijalankan pada beberapa varian dan mode segmentasi Tesseract; salah satu mode merekonstruksi baris dari koordinat kata agar label dan nominal tetap berpasangan.
+- Tanggal dibaca secara terpisah dari area header agar tanggal tidak salah akibat angka di area transaksi.
+- TOTAL struk dibaca ulang secara terpisah dari baris total paling bawah; hasilnya dibandingkan dengan
+  jumlah metode yang dibaca.
+- Pemilihan hasil memprioritaskan kecocokan jumlah transaksi, jumlah metode terdeteksi, dan konsistensi
+  pembacaan berulang.
+- Area pemeriksaan OCR menyediakan teks mentah, varian preprocessing, mode PSM, dan ringkasan kandidat.
+- Metode tak dikenal tetap ditampilkan sebagai peringatan.
+
+Pemetaan OCR (tidak berubah):
+CASH -> Omset Cash
+GOFOOD INT -> Omset Go Resto
+GRABFOOD INT -> Omset Grab
+SHOPEEFOOD INT -> Omset Shopeepay
+QRIS SHOPEE -> Omset Qris Shopee
+EDC -> Omset EDC
+QRIS BNI -> Omset Qris BNI
+QRIS ESB ORDER -> Omset Qris ESB
+GOPAY -> Omset Gopay
+RESERVASI -> Omset Reservasi
+VOUCHER -> Omset Voucher
+
+Rumus (tidak berubah):
+- TOTAL OMSET = jumlah nominal baris 7 sampai 17.
+- NILAI FAKTUR GIS = TOTAL OMSET - Complimen - Salah Input Nota + Pendapatan Lain Lain + Pendapatan Parkir.
+- SISA SETOR = Omset Cash - Complimen - Salah Input Nota + Pendapatan Lain Lain
+  + Pendapatan Parkir - Setor Omset 1 - Pendapatan Parkir.
+- PARKIR = Pendapatan Parkir.
+
+Rekening (tidak berubah):
+- DISETORKAN KE REKENING (BRI): 005101010101304
+- DISETORKAN KE REKENING (BCA): 3856151577
+- (BRI KHUSUS PARKIR): 3855758444
+- NAMA REKENING: PESTA PORA ABADI
+
+Uji yang dilakukan:
+- Parser unit test termasuk sample 15-12-2026: seluruh metode dan total sesuai expected values.
+- Dua foto uji (15-12-2026 dan 18-12-2026) diuji langsung dengan OCR setelah rectifikasi, koreksi bayangan, dan pembacaan ulang berbasis posisi kata:
+  CASH 13.541.500; GOFOOD INT 121.000; GRABFOOD INT 350.027;
+  QRIS ESB ORDER 15.340.000; QRIS SHOPEE 1.281.000; SHOPEEFOOD INT 1.162.997.
+- Untuk foto 15-12-2026, tanggal terbaca 15-12-2026 dan kedua pembacaan utama sepakat pada enam metode dengan total yang cocok.
+- TOTAL terbaca 31.796.524; jumlah enam metode juga 31.796.524.
+- Enam metode yang tidak tercetak di struk diisi 0 pada tabel LPH AR.
+- Rumus dengan data contoh: NILAI FAKTUR GIS 31.797.024 (Pendapatan Lain Lain Rp500),
+  SISA SETOR 9.692.000 (Setor Omset 1 Rp3.850.000), PARKIR Rp0.
+- Pengujian tabel/Streamlit secara visual langsung di browser tidak dapat disimulasikan di lingkungan ini;
+  render akhir harus diperiksa setelah deployment Streamlit Community Cloud.
+
+Catatan:
+- Kecocokan total merupakan validasi silang yang kuat, bukan jaminan semua digit benar pada setiap foto.
+- Foto yang buram, terpotong, terlalu gelap, atau pantulannya menutupi angka tetap perlu diperiksa.
+- Jangan gunakan hasil OCR untuk closing bila muncul peringatan mismatch atau tanggal belum valid.
+- Foto diproses sementara di server Streamlit selama sesi.
